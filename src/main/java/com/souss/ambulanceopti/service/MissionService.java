@@ -163,4 +163,32 @@ public class MissionService {
 
         dispatchMission(missionId, bestAmbulance.getId());
     }
+
+    public String createEmergencyMission(com.souss.ambulanceopti.controller.EmergencyRequest request) throws SQLException {
+        if (request.getLatitude() == null || request.getLongitude() == null) {
+            throw new IllegalArgumentException("Coordonnees GPS (latitude, longitude) requises.");
+        }
+
+        Mission mission = new Mission();
+        mission.setStatus(MissionStatus.PENDING);
+        if (request.getPatientId() != null) {
+            mission.setPatientId(request.getPatientId());
+        }
+        mission.setPickupLatitude(request.getLatitude());
+        mission.setPickupLongitude(request.getLongitude());
+        mission.setPriorityLevel(1);
+        mission.setMissionCode("URG-" + System.currentTimeMillis());
+        mission.setNotes("Mission d'urgence creee via SOS patient");
+
+        Mission saved = missionRepository.insert(mission);
+        return saved.getId().toString();
+    }
+
+    public Mission getCurrentActiveMission() throws SQLException {
+        return missionRepository.findActiveMission();
+    }
+
+    public List<Mission> findAllActiveMissions() throws SQLException {
+        return missionRepository.findAllActiveMissions();
+    }
 }

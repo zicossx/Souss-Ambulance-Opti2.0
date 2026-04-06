@@ -18,7 +18,7 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
     @Override
     public Driver findById(UUID id) throws SQLException {
         String sql = """
-                SELECT id, first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, created_at, updated_at
+                SELECT id, first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, password, created_at, updated_at
                 FROM driver
                 WHERE id = ?
                 """;
@@ -38,7 +38,7 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
     @Override
     public List<Driver> findAll() throws SQLException {
         String sql = """
-                SELECT id, first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, created_at, updated_at
+                SELECT id, first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, password, created_at, updated_at
                 FROM driver
                 ORDER BY last_name, first_name
                 """;
@@ -57,8 +57,8 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
     @Override
     public Driver insert(Driver entity) throws SQLException {
         String sql = """
-                INSERT INTO driver (first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO driver (first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, password)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
@@ -85,6 +85,12 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
 
             ps.setBoolean(7, entity.getIsActive() != null ? entity.getIsActive() : true);
 
+            if (entity.getPassword() == null) {
+                ps.setNull(8, Types.VARCHAR);
+            } else {
+                ps.setString(8, entity.getPassword());
+            }
+
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     entity.setId((UUID) rs.getObject("id"));
@@ -104,7 +110,8 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
                     license_number = ?,
                     hire_date = ?,
                     ambulance_id = ?,
-                    is_active = ?
+                    is_active = ?,
+                    password = ?
                 WHERE id = ?
                 """;
 
@@ -128,7 +135,12 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
             }
 
             ps.setBoolean(7, entity.getIsActive() != null ? entity.getIsActive() : true);
-            ps.setObject(8, entity.getId());
+            if (entity.getPassword() == null) {
+                ps.setNull(8, Types.VARCHAR);
+            } else {
+                ps.setString(8, entity.getPassword());
+            }
+            ps.setObject(9, entity.getId());
 
             ps.executeUpdate();
         }
@@ -154,8 +166,29 @@ public class DriverRepository implements CrudRepository<Driver, UUID> {
         d.setHireDate(rs.getObject("hire_date", LocalDate.class));
         d.setAmbulanceId((UUID) rs.getObject("ambulance_id"));
         d.setIsActive(rs.getBoolean("is_active"));
+        d.setPassword(rs.getString("password"));
         d.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
         d.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
         return d;
+    }
+
+    public Driver findByLicenseNumberAndPassword(String licenseNumber, String password) throws SQLException {
+        String sql = """
+                SELECT id, first_name, last_name, phone, license_number, hire_date, ambulance_id, is_active, password, created_at, updated_at
+                FROM driver
+                WHERE license_number = ? AND password = ?
+                """;
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, licenseNumber);
+            ps.setString(2, password);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+                return null;
+            }
+        }
     }
 }

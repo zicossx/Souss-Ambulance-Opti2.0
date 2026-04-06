@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class EmergencyRequestSheet extends StatefulWidget {
-  const EmergencyRequestSheet({super.key});
+  final String? patientId;
+  const EmergencyRequestSheet({super.key, this.patientId});
 
   @override
   State<EmergencyRequestSheet> createState() => _EmergencyRequestSheetState();

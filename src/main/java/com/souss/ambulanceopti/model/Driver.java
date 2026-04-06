@@ -13,6 +13,7 @@ public class Driver {
     private LocalDate hireDate;
     private UUID ambulanceId;
     private Boolean isActive;
+    private String password;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
@@ -28,6 +29,7 @@ public class Driver {
             LocalDate hireDate,
             UUID ambulanceId,
             Boolean isActive,
+            String password,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
@@ -39,6 +41,7 @@ public class Driver {
         this.hireDate = hireDate;
         this.ambulanceId = ambulanceId;
         this.isActive = isActive;
+        this.password = password;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -105,6 +108,14 @@ public class Driver {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public OffsetDateTime getCreatedAt() {

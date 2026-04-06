@@ -1,9 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/app_provider.dart';
+import '../../core/services/api_service.dart';
+import 'driver_active_mission_screen.dart';
 
 class DriverDashboardScreen extends StatefulWidget {
-  const DriverDashboardScreen({super.key});
+  final String? firstName;
+  final String? lastName;
+
+  const DriverDashboardScreen({
+    super.key,
+    this.firstName,
+    this.lastName,
+  });
 
   @override
   State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
@@ -12,7 +23,60 @@ class DriverDashboardScreen extends StatefulWidget {
 class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   bool _isOnline = false;
   bool _hasEmergencyRequest = false;
+  bool _isRefreshing = false;
   final GlobalKey<ScaffoldState> _scaffoldKey = GlobalKey<ScaffoldState>();
+  final MapController _mapController = MapController();
+
+  Future<void> _refreshActiveMission() async {
+    setState(() {
+      _isRefreshing = true;
+    });
+
+    try {
+      final mission = await ApiService.getActiveMission();
+      if (!mounted) return;
+
+      if (mission != null) {
+        // We found an active mission! Navigate to it.
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => DriverActiveMissionScreen(
+              missionId: mission['id'].toString(),
+              pickupLatitude: (mission['pickupLatitude'] as num).toDouble(),
+              pickupLongitude: (mission['pickupLongitude'] as num).toDouble(),
+              patientFirstName: mission['patientFirstName']?.toString(),
+              patientLastName: mission['patientLastName']?.toString(),
+              patientPhone: mission['patientPhone']?.toString(),
+            ),
+          ),
+        );
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Aucune urgence pour le moment.'),
+            backgroundColor: Colors.blueAccent,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Erreur: Impossible de vérifier les urgences.'),
+          backgroundColor: Colors.red,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isRefreshing = false;
+        });
+      }
+    }
+  }
 
   void _toggleOnlineStatus() {
     setState(() {
@@ -73,11 +137,13 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         drawer: DriverProfileDrawer(
           isOnline: _isOnline,
           onToggleOnline: _toggleOnlineStatus,
+          firstName: widget.firstName,
+          lastName: widget.lastName,
         ),
         body: Stack(
           children: [
             // FULL SCREEN MAP BACKGROUND
-            const MapBackground(),
+            MapBackground(mapController: _mapController),
             
             // TOP BAR - Profile & Menu
             Positioned(
@@ -161,41 +227,44 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                   const SizedBox(width: 12),
                   
                   // Notifications
-                  Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                      color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.2),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Icon(
-                            Icons.notifications_outlined,
-                            color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  GestureDetector(
+                    onTap: _isRefreshing ? null : _refreshActiveMission,
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.2),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
                           ),
-                        ),
-                        Positioned(
-                          top: 12,
-                          right: 12,
-                          child: Container(
-                            width: 8,
-                            height: 8,
-                            decoration: const BoxDecoration(
-                              color: Colors.red,
-                              shape: BoxShape.circle,
+                        ],
+                      ),
+                      child: Stack(
+                        children: [
+                          Center(
+                            child: Icon(
+                              Icons.notifications_outlined,
+                              color: isDark ? Colors.white : const Color(0xFF0F172A),
                             ),
                           ),
-                        ),
-                      ],
+                          Positioned(
+                            top: 12,
+                            right: 12,
+                            child: Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.red,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
@@ -219,24 +288,47 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
             Positioned(
               right: 16,
               bottom: 280,
-              child: Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: isDark ? const Color(0xFF1E293B) : Colors.white,
-                  shape: BoxShape.circle,
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.2),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
+              child: GestureDetector(
+                onTap: () {
+                  _mapController.move(const LatLng(30.3342, -9.3976), 15.0);
+                },
+                child: Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    color: isDark ? const Color(0xFF1E293B) : Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.2),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.my_location,
+                    color: isDark ? Colors.white : const Color(0xFF0F172A),
+                  ),
                 ),
-                child: Icon(
-                  Icons.my_location,
-                  color: isDark ? Colors.white : const Color(0xFF0F172A),
-                ),
+              ),
+            ),
+
+            // REFRESH ACTIVE MISSION BUTTON
+            Positioned(
+              right: 16,
+              bottom: 400,
+              child: FloatingActionButton(
+                heroTag: 'refresh_mission',
+                onPressed: _isRefreshing ? null : _refreshActiveMission,
+                backgroundColor: Colors.blue,
+                child: _isRefreshing 
+                    ? const SizedBox(
+                        width: 24, 
+                        height: 24, 
+                        child: CircularProgressIndicator(color: Colors.white, strokeWidth: 3),
+                      )
+                    : const Icon(Icons.refresh, color: Colors.white),
               ),
             ),
 
@@ -258,51 +350,29 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 }
 
-// MAP BACKGROUND - Simulated Map
+// MAP BACKGROUND - OpenStreetMap
 class MapBackground extends StatelessWidget {
-  const MapBackground({super.key});
+  final MapController mapController;
+  const MapBackground({super.key, required this.mapController});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    
-    return Container(
-      width: double.infinity,
-      height: double.infinity,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: isDark
-              ? [const Color(0xFF0B1120), const Color(0xFF1E293B)]
-              : [const Color(0xFFE0F2FE), const Color(0xFFBBDEFB)],
-        ),
+    return FlutterMap(
+      mapController: mapController,
+      options: const MapOptions(
+        initialCenter: LatLng(30.3342, -9.3976),
+        initialZoom: 13.0,
       ),
-      child: CustomPaint(
-        painter: MapGridPainter(isDark: isDark),
-        child: Stack(
-          children: [
-            // Roads simulation
-            Positioned(
-              left: 0,
-              right: 0,
-              top: MediaQuery.of(context).size.height * 0.3,
-              child: Container(
-                height: 40,
-                color: isDark ? const Color(0xFF334155) : Colors.white,
-              ),
-            ),
-            Positioned(
-              left: MediaQuery.of(context).size.width * 0.4,
-              top: 0,
-              bottom: 0,
-              child: Container(
-                width: 40,
-                color: isDark ? const Color(0xFF334155) : Colors.white,
-              ),
-            ),
-            // Driver location marker (center)
-            Center(
+      children: [
+        TileLayer(
+          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        ),
+        MarkerLayer(
+          markers: [
+            Marker(
+              point: const LatLng(30.3342, -9.3976),
+              width: 80.0,
+              height: 80.0,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -315,7 +385,7 @@ class MapBackground extends StatelessWidget {
                       boxShadow: [
                         BoxShadow(
                           color: Colors.blue.withOpacity(0.4),
-                          blurRadius: 20,
+                          blurRadius: 10,
                         ),
                       ],
                     ),
@@ -346,43 +416,24 @@ class MapBackground extends StatelessWidget {
             ),
           ],
         ),
-      ),
+      ],
     );
   }
-}
-
-class MapGridPainter extends CustomPainter {
-  final bool isDark;
-
-  MapGridPainter({required this.isDark});
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = (isDark ? Colors.white : Colors.black).withOpacity(0.03)
-      ..strokeWidth = 1;
-
-    for (var i = 0; i < size.width; i += 50) {
-      canvas.drawLine(Offset(i.toDouble(), 0), Offset(i.toDouble(), size.height), paint);
-    }
-    for (var i = 0; i < size.height; i += 50) {
-      canvas.drawLine(Offset(0, i.toDouble()), Offset(size.width, i.toDouble()), paint);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 // DRIVER PROFILE DRAWER
 class DriverProfileDrawer extends StatelessWidget {
   final bool isOnline;
   final VoidCallback onToggleOnline;
+  final String? firstName;
+  final String? lastName;
 
   const DriverProfileDrawer({
     super.key,
     required this.isOnline,
     required this.onToggleOnline,
+    this.firstName,
+    this.lastName,
   });
 
   @override
@@ -430,9 +481,11 @@ class DriverProfileDrawer extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text(
-                              'Ahmed Benali',
-                              style: TextStyle(
+                            Text(
+                              (firstName != null || lastName != null)
+                                ? '${firstName ?? ''} ${lastName ?? ''}'.trim()
+                                : 'Chauffeur Inconnu',
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 20,
                                 fontWeight: FontWeight.w700,

@@ -9,11 +9,13 @@ public class Patient {
     private String firstName;
     private String lastName;
     private LocalDate birthDate;
+    private Integer age;
     private String nationalId;
     private String phone;
     private String emergencyContact;
     private String bloodType;
     private String allergies;
+    private String password;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
@@ -25,11 +27,13 @@ public class Patient {
             String firstName,
             String lastName,
             LocalDate birthDate,
+            Integer age,
             String nationalId,
             String phone,
             String emergencyContact,
             String bloodType,
             String allergies,
+            String password,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
@@ -37,11 +41,13 @@ public class Patient {
         this.firstName = firstName;
         this.lastName = lastName;
         this.birthDate = birthDate;
+        this.age = age;
         this.nationalId = nationalId;
         this.phone = phone;
         this.emergencyContact = emergencyContact;
         this.bloodType = bloodType;
         this.allergies = allergies;
+        this.password = password;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -76,6 +82,14 @@ public class Patient {
 
     public void setBirthDate(LocalDate birthDate) {
         this.birthDate = birthDate;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
     }
 
     public String getNationalId() {
@@ -118,6 +132,14 @@ public class Patient {
         this.allergies = allergies;
     }
 
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
+    }
+
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
@@ -141,6 +163,7 @@ public class Patient {
                 ", firstName='" + firstName + '\'' +
                 ", lastName='" + lastName + '\'' +
                 ", birthDate=" + birthDate +
+                ", age=" + age +
                 ", nationalId='" + nationalId + '\'' +
                 ", phone='" + phone + '\'' +
                 ", emergencyContact='" + emergencyContact + '\'' +

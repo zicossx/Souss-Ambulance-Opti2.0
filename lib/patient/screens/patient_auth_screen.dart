@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../../core/providers/app_provider.dart';
 import '../../patient/screens/patient_dashboard_screen.dart';
+import '../../core/services/api_service.dart';
 
 class PatientAuthScreen extends StatefulWidget {
   const PatientAuthScreen({super.key});
@@ -13,8 +14,14 @@ class PatientAuthScreen extends StatefulWidget {
 
 class _PatientAuthScreenState extends State<PatientAuthScreen> {
   bool isLogin = true;
-  final _emailController = TextEditingController();
-  final _passwordController = TextEditingController();
+  bool _isLoading = false;
+  final _loginPhoneController = TextEditingController();
+  final _loginPasswordController = TextEditingController();
+
+  final _regNameController = TextEditingController();
+  final _regEmailController = TextEditingController();
+  final _regPhoneController = TextEditingController();
+  final _regPasswordController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -253,10 +260,10 @@ class _PatientAuthScreenState extends State<PatientAuthScreen> {
     return Column(
       children: [
         _buildTextField(
-          label: l10n.email,
-          hint: 'Enter your email or phone',
-          icon: Icons.email_outlined,
-          controller: _emailController,
+          label: l10n.phone,
+          hint: 'Enter your phone number',
+          icon: Icons.phone_outlined,
+          controller: _loginPhoneController,
         ),
         const SizedBox(height: 20),
         _buildTextField(
@@ -264,7 +271,7 @@ class _PatientAuthScreenState extends State<PatientAuthScreen> {
           hint: 'Enter your password',
           icon: Icons.lock_outline,
           isPassword: true,
-          controller: _passwordController,
+          controller: _loginPasswordController,
         ),
         const SizedBox(height: 12),
         Align(
@@ -279,17 +286,40 @@ class _PatientAuthScreenState extends State<PatientAuthScreen> {
         ),
         const SizedBox(height: 24),
         ElevatedButton(
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const PatientDashboardScreen()),
-            );
+          onPressed: _isLoading ? null : () async {
+            setState(() => _isLoading = true);
+            try {
+              final user = await ApiService.loginPatient(
+                  _loginPhoneController.text.trim(),
+                  _loginPasswordController.text);
+              if (mounted) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => PatientDashboardScreen(
+                    patientId: user['id']?.toString(),
+                    firstName: user['firstName'] as String?,
+                    lastName: user['lastName'] as String?,
+                    age: user['age'] as int?,
+                    bloodType: user['bloodType'] as String?,
+                  )),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(e.toString()), backgroundColor: Colors.red));
+              }
+            } finally {
+              if (mounted) setState(() => _isLoading = false);
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFDC2626),
             foregroundColor: Colors.white,
           ),
-          child: Text(l10n.signIn),
+          child: _isLoading 
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white)) 
+              : Text(l10n.signIn),
         ),
       ],
     );
@@ -303,18 +333,21 @@ class _PatientAuthScreenState extends State<PatientAuthScreen> {
           label: l10n.fullName,
           hint: 'Enter your full name',
           icon: Icons.person_outline,
+          controller: _regNameController,
         ),
         const SizedBox(height: 20),
         _buildTextField(
           label: l10n.email,
           hint: 'Enter your email',
           icon: Icons.email_outlined,
+          controller: _regEmailController,
         ),
         const SizedBox(height: 20),
         _buildTextField(
           label: l10n.phone,
           hint: 'Enter your phone number',
           icon: Icons.phone_outlined,
+          controller: _regPhoneController,
         ),
         const SizedBox(height: 20),
         _buildTextField(
@@ -322,20 +355,51 @@ class _PatientAuthScreenState extends State<PatientAuthScreen> {
           hint: 'Create a password',
           icon: Icons.lock_outline,
           isPassword: true,
+          controller: _regPasswordController,
         ),
         const SizedBox(height: 24),
         ElevatedButton(
-          onPressed: () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (_) => const PatientDashboardScreen()),
-            );
+          onPressed: _isLoading ? null : () async {
+            setState(() => _isLoading = true);
+            try {
+              List<String> nameParts = _regNameController.text.trim().split(' ');
+              String firstName = nameParts.isNotEmpty ? nameParts[0] : '';
+              String lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '-';
+
+              final user = await ApiService.registerPatient({
+                'firstName': firstName,
+                'lastName': lastName,
+                'phone': _regPhoneController.text.trim(),
+                'password': _regPasswordController.text,
+              });
+              if (mounted) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => PatientDashboardScreen(
+                    patientId: user['id']?.toString(),
+                    firstName: user['firstName'] as String? ?? firstName,
+                    lastName: user['lastName'] as String? ?? lastName,
+                    age: user['age'] as int?,
+                    bloodType: user['bloodType'] as String?,
+                  )),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(e.toString()), backgroundColor: Colors.red));
+              }
+            } finally {
+              if (mounted) setState(() => _isLoading = false);
+            }
           },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFFDC2626),
             foregroundColor: Colors.white,
           ),
-          child: Text(l10n.signUp),  // FIX: Use l10n.signUp instead of isArabic check
+          child: _isLoading 
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white)) 
+              : Text(l10n.signUp),
         ),
       ],
     );

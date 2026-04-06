@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
 
 class PatientProfileCard extends StatelessWidget {
-  const PatientProfileCard({super.key});
+  final String? firstName;
+  final String? lastName;
+  final int? age;
+  final String? bloodType;
+
+  const PatientProfileCard({
+    super.key,
+    this.firstName,
+    this.lastName,
+    this.age,
+    this.bloodType,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -50,9 +61,11 @@ class PatientProfileCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Fatima Alami',
-                  style: TextStyle(
+                Text(
+                  (firstName != null || lastName != null) 
+                    ? '${firstName ?? ''} ${lastName ?? ''}'.trim()
+                    : 'Patient Inconnu',
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -60,7 +73,7 @@ class PatientProfileCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Age: 34 • Blood: O+',
+                  'Age: ${age ?? "Non renseigné"} • Blood: ${bloodType ?? "Non renseigné"}',
                   style: TextStyle(
                     color: Colors.white.withOpacity(0.8),
                     fontSize: 14,

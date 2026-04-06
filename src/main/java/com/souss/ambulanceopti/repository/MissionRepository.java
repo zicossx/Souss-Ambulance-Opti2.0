@@ -257,6 +257,53 @@ public class MissionRepository implements CrudRepository<Mission, UUID> {
         }
     }
 
+    public Mission findActiveMission() throws SQLException {
+        String sql = """
+                SELECT id, mission_code, patient_id, ambulance_id,
+                       origin_hospital_id, destination_hospital_id,
+                       pickup_address, pickup_latitude, pickup_longitude,
+                       scheduled_at, started_at, completed_at,
+                       status, priority_level, notes,
+                       created_at, updated_at
+                FROM mission
+                WHERE status IN ('dispatched', 'in_progress')
+                ORDER BY updated_at DESC
+                LIMIT 1
+                """;
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return mapRow(rs);
+            }
+            return null;
+        }
+    }
+
+    public List<Mission> findAllActiveMissions() throws SQLException {
+        String sql = """
+                SELECT id, mission_code, patient_id, ambulance_id,
+                       origin_hospital_id, destination_hospital_id,
+                       pickup_address, pickup_latitude, pickup_longitude,
+                       scheduled_at, started_at, completed_at,
+                       status, priority_level, notes,
+                       created_at, updated_at
+                FROM mission
+                WHERE status IN ('pending', 'dispatched', 'in_progress')
+                ORDER BY updated_at DESC
+                """;
+        List<Mission> result = new ArrayList<>();
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                result.add(mapRow(rs));
+            }
+        }
+        return result;
+    }
+
     private Mission mapRow(ResultSet rs) throws SQLException {
         Mission m = new Mission();
         m.setId((UUID) rs.getObject("id"));

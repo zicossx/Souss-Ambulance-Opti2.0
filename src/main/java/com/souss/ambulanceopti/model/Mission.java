@@ -22,6 +22,10 @@ public class Mission {
     private String notes;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
+    
+    // Transient fields for active tracking
+    private BigDecimal currentLatitude;
+    private BigDecimal currentLongitude;
 
     public Mission() {
     }
@@ -198,6 +202,22 @@ public class Mission {
 
     public void setUpdatedAt(OffsetDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public BigDecimal getCurrentLatitude() {
+        return currentLatitude;
+    }
+
+    public void setCurrentLatitude(BigDecimal currentLatitude) {
+        this.currentLatitude = currentLatitude;
+    }
+
+    public BigDecimal getCurrentLongitude() {
+        return currentLongitude;
+    }
+
+    public void setCurrentLongitude(BigDecimal currentLongitude) {
+        this.currentLongitude = currentLongitude;
     }
 
     @Override

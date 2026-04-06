@@ -1,5 +1,6 @@
 package com.souss.ambulanceopti.model;
 
+import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 
@@ -11,6 +12,8 @@ public class Ambulance {
     private AmbulanceStatus status;
     private Long currentHospitalId;
     private Boolean isActive;
+    private BigDecimal currentLatitude;
+    private BigDecimal currentLongitude;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
@@ -25,6 +28,8 @@ public class Ambulance {
             AmbulanceStatus status,
             Long currentHospitalId,
             Boolean isActive,
+            BigDecimal currentLatitude,
+            BigDecimal currentLongitude,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
@@ -35,6 +40,8 @@ public class Ambulance {
         this.status = status;
         this.currentHospitalId = currentHospitalId;
         this.isActive = isActive;
+        this.currentLatitude = currentLatitude;
+        this.currentLongitude = currentLongitude;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -95,6 +102,22 @@ public class Ambulance {
         isActive = active;
     }
 
+    public BigDecimal getCurrentLatitude() {
+        return currentLatitude;
+    }
+
+    public void setCurrentLatitude(BigDecimal currentLatitude) {
+        this.currentLatitude = currentLatitude;
+    }
+
+    public BigDecimal getCurrentLongitude() {
+        return currentLongitude;
+    }
+
+    public void setCurrentLongitude(BigDecimal currentLongitude) {
+        this.currentLongitude = currentLongitude;
+    }
+
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }
@@ -121,6 +144,8 @@ public class Ambulance {
                 ", status=" + status +
                 ", currentHospitalId=" + currentHospitalId +
                 ", isActive=" + isActive +
+                ", currentLatitude=" + currentLatitude +
+                ", currentLongitude=" + currentLongitude +
                 ", createdAt=" + createdAt +
                 ", updatedAt=" + updatedAt +
                 '}';

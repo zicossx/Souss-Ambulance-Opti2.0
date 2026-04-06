@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/providers/app_provider.dart';
+import '../../core/services/api_service.dart';
 import '../widgets/patient_profile_card.dart';
 import '../widgets/emergency_request_sheet.dart';
 
 class PatientDashboardScreen extends StatefulWidget {
-  const PatientDashboardScreen({super.key});
+  final String? patientId;
+  final String? firstName;
+  final String? lastName;
+  final int? age;
+  final String? bloodType;
+
+  const PatientDashboardScreen({
+    super.key,
+    this.patientId,
+    this.firstName,
+    this.lastName,
+    this.age,
+    this.bloodType,
+  });
 
   @override
   State<PatientDashboardScreen> createState() => _PatientDashboardScreenState();
@@ -13,6 +27,15 @@ class PatientDashboardScreen extends StatefulWidget {
 
 class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
   int _selectedTab = 0;
+  int? _age;
+  String? _bloodType;
+
+  @override
+  void initState() {
+    super.initState();
+    _age = widget.age;
+    _bloodType = widget.bloodType;
+  }
 
   final List<Map<String, dynamic>> medicalConditions = [
     {
@@ -143,7 +166,12 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
           child: Column(
             children: [
               // Header with Profile
-              const PatientProfileCard(),
+              PatientProfileCard(
+                firstName: widget.firstName,
+                lastName: widget.lastName,
+                age: _age,
+                bloodType: _bloodType,
+              ),
               
               // Emergency Button (Always Visible)
               _EmergencyButton(
@@ -168,7 +196,10 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
                       )
                     : _selectedTab == 1
                         ? _HistoryView(isArabic: isArabic)
-                        : _SettingsView(isArabic: isArabic),
+                        : _SettingsView(
+                            isArabic: isArabic,
+                            onUpdateProfile: _showProfileEditDialog,
+                          ),
               ),
             ],
           ),
@@ -182,7 +213,88 @@ class _PatientDashboardScreenState extends State<PatientDashboardScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => const EmergencyRequestSheet(),
+      builder: (context) => EmergencyRequestSheet(patientId: widget.patientId),
+    );
+  }
+
+  void _showProfileEditDialog() {
+    final ageController = TextEditingController(text: _age?.toString() ?? '');
+    final bloodController = TextEditingController(text: _bloodType ?? '');
+    final isArabic = Provider.of<AppProvider>(context, listen: false).isArabic;
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        bool isSaving = false;
+        return StatefulBuilder(builder: (context, setModalState) {
+          return AlertDialog(
+            title: Text(isArabic ? 'تعديل الملف الشخصي' : 'Edit Profile'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: ageController,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'العمر' : 'Age',
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: bloodController,
+                  decoration: InputDecoration(
+                    labelText: isArabic ? 'فصيلة الدم' : 'Blood Type (e.g., O+)',
+                  ),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: Text(isArabic ? 'إلغاء' : 'Cancel'),
+              ),
+              FilledButton(
+                onPressed: isSaving
+                    ? null
+                    : () async {
+                        if (widget.patientId == null) return;
+                        setModalState(() => isSaving = true);
+                        try {
+                          final newAge = int.tryParse(ageController.text);
+                          final newBlood = bloodController.text.trim();
+                          await ApiService.updatePatientProfile(
+                            widget.patientId!,
+                            newAge,
+                            newBlood.isNotEmpty ? newBlood : null,
+                          );
+                          setState(() {
+                            _age = newAge;
+                            _bloodType = newBlood.isNotEmpty ? newBlood : null;
+                          });
+                          if (context.mounted) Navigator.pop(context);
+                        } catch (e) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(e.toString()),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        } finally {
+                          setModalState(() => isSaving = false);
+                        }
+                      },
+                child: isSaving
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                      )
+                    : Text(isArabic ? 'حفظ' : 'Save'),
+              ),
+            ],
+          );
+        });
+      },
     );
   }
 
@@ -574,8 +686,12 @@ class _HistoryCard extends StatelessWidget {
 
 class _SettingsView extends StatelessWidget {
   final bool isArabic;
+  final VoidCallback onUpdateProfile;
 
-  const _SettingsView({required this.isArabic});
+  const _SettingsView({
+    required this.isArabic,
+    required this.onUpdateProfile,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -623,7 +739,7 @@ class _SettingsView extends StatelessWidget {
           icon: Icons.person,
           title: isArabic ? 'الملف الشخصي' : 'Profile',
           subtitle: isArabic ? 'تعديل المعلومات' : 'Edit information',
-          onTap: () {},
+          onTap: onUpdateProfile,
         ),
         _SettingTile(
           icon: Icons.contact_phone,

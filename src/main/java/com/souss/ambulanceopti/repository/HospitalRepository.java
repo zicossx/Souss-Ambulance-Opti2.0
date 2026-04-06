@@ -17,7 +17,7 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
     @Override
     public Hospital findById(Long id) throws SQLException {
         String sql = """
-                SELECT id, code, name, address_line, city, phone, latitude, longitude, is_active, created_at, updated_at
+                SELECT id, code, name, address_line, city, phone, latitude, longitude, is_active, password, created_at, updated_at
                 FROM hospital
                 WHERE id = ?
                 """;
@@ -37,7 +37,7 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
     @Override
     public List<Hospital> findAll() throws SQLException {
         String sql = """
-                SELECT id, code, name, address_line, city, phone, latitude, longitude, is_active, created_at, updated_at
+                SELECT id, code, name, address_line, city, phone, latitude, longitude, is_active, password, created_at, updated_at
                 FROM hospital
                 ORDER BY id
                 """;
@@ -56,8 +56,8 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
     @Override
     public Hospital insert(Hospital entity) throws SQLException {
         String sql = """
-                INSERT INTO hospital (code, name, address_line, city, phone, latitude, longitude, is_active)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO hospital (code, name, address_line, city, phone, latitude, longitude, is_active, password)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
@@ -88,6 +88,12 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
             }
             ps.setBoolean(8, entity.getIsActive() != null ? entity.getIsActive() : true);
 
+            if (entity.getPassword() == null) {
+                ps.setNull(9, Types.VARCHAR);
+            } else {
+                ps.setString(9, entity.getPassword());
+            }
+
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
                     entity.setId(rs.getLong("id"));
@@ -108,7 +114,8 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
                     phone = ?,
                     latitude = ?,
                     longitude = ?,
-                    is_active = ?
+                    is_active = ?,
+                    password = ?
                 WHERE id = ?
                 """;
 
@@ -138,7 +145,12 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
                 ps.setBigDecimal(7, entity.getLongitude());
             }
             ps.setBoolean(8, entity.getIsActive() != null ? entity.getIsActive() : true);
-            ps.setLong(9, entity.getId());
+            if (entity.getPassword() == null) {
+                ps.setNull(9, Types.VARCHAR);
+            } else {
+                ps.setString(9, entity.getPassword());
+            }
+            ps.setLong(10, entity.getId());
 
             ps.executeUpdate();
         }
@@ -169,8 +181,29 @@ public class HospitalRepository implements CrudRepository<Hospital, Long> {
         h.setLongitude(lon);
 
         h.setIsActive(rs.getBoolean("is_active"));
+        h.setPassword(rs.getString("password"));
         h.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
         h.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
         return h;
+    }
+
+    public Hospital findByCodeAndPassword(String code, String password) throws SQLException {
+        String sql = """
+                SELECT id, code, name, address_line, city, phone, latitude, longitude, is_active, password, created_at, updated_at
+                FROM hospital
+                WHERE code = ? AND password = ?
+                """;
+
+        try (Connection conn = DbConnection.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, code);
+            ps.setString(2, password);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+                return null;
+            }
+        }
     }
 }

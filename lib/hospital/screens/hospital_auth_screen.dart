@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/widgets/auth_scaffold.dart';
 import '../../core/widgets/auth_text_field.dart';
+import 'hospital_dashboard_screen.dart';
+import '../../core/services/api_service.dart';
 
 class HospitalAuthScreen extends StatefulWidget {
   const HospitalAuthScreen({super.key});
@@ -12,6 +14,14 @@ class HospitalAuthScreen extends StatefulWidget {
 class _HospitalAuthScreenState extends State<HospitalAuthScreen> {
   final _formKey = GlobalKey<FormState>();
   bool isLogin = true;
+  bool _isLoading = false;
+
+  final _loginCodeController = TextEditingController();
+  final _loginPasswordController = TextEditingController();
+
+  final _regNameController = TextEditingController();
+  final _regCodeController = TextEditingController();
+  final _regPasswordController = TextEditingController();
 
   @override
   Widget build(BuildContext context) {
@@ -81,32 +91,58 @@ class _HospitalAuthScreenState extends State<HospitalAuthScreen> {
   Widget _buildLoginForm() {
     return Column(
       children: [
-        const AuthTextField(
+        AuthTextField(
           label: 'Hospital ID',
           hint: 'Enter hospital ID',
           prefixIcon: Icons.local_hospital_outlined,
+          controller: _loginCodeController,
+          validator: (value) => value == null || value.isEmpty ? 'Required' : null,
         ),
         const SizedBox(height: 20),
-        const AuthTextField(
-          label: 'Staff ID / Email',
-          hint: 'Enter your staff ID',
-          prefixIcon: Icons.person_outline,
-        ),
-        const SizedBox(height: 20),
-        const AuthTextField(
+        AuthTextField(
           label: 'Password',
           hint: 'Enter password',
           prefixIcon: Icons.lock_outline,
           isPassword: true,
+          controller: _loginPasswordController,
+          validator: (value) => value == null || value.isEmpty ? 'Required' : null,
         ),
         const SizedBox(height: 24),
         ElevatedButton(
-          onPressed: () {},
+          onPressed: _isLoading ? null : () async {
+            if (_formKey.currentState?.validate() ?? false) {
+              setState(() => _isLoading = true);
+              try {
+                await ApiService.loginHospital(
+                    _loginCodeController.text.trim(),
+                    _loginPasswordController.text);
+                if (mounted) {
+                  Navigator.pushReplacement(
+                    context,
+                    MaterialPageRoute(builder: (context) => const HospitalDashboardScreen()),
+                  );
+                }
+              } catch (e) {
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(e.toString()), backgroundColor: Colors.red));
+                }
+              } finally {
+                if (mounted) setState(() => _isLoading = false);
+              }
+            }
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF2563EB),
             foregroundColor: Colors.white,
           ),
-          child: const Text('Access Dashboard'),
+          child: _isLoading
+              ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                )
+              : const Text('Access Dashboard'),
         ),
       ],
     );
@@ -115,39 +151,59 @@ class _HospitalAuthScreenState extends State<HospitalAuthScreen> {
   Widget _buildRegisterForm() {
     return Column(
       children: [
-        const AuthTextField(
+        AuthTextField(
           label: 'Hospital Name',
           hint: 'Enter hospital name',
           prefixIcon: Icons.local_hospital_outlined,
+          controller: _regNameController,
         ),
         const SizedBox(height: 20),
-        const AuthTextField(
+        AuthTextField(
           label: 'Registration Number',
           hint: 'Hospital registration ID',
           prefixIcon: Icons.numbers_outlined,
+          controller: _regCodeController,
         ),
         const SizedBox(height: 20),
-        const AuthTextField(
-          label: 'Admin Email',
-          hint: 'Enter admin email',
-          prefixIcon: Icons.email_outlined,
-          keyboardType: TextInputType.emailAddress,
-        ),
-        const SizedBox(height: 20),
-        const AuthTextField(
+        AuthTextField(
           label: 'Create Password',
           hint: 'Create secure password',
           prefixIcon: Icons.lock_outline,
           isPassword: true,
+          controller: _regPasswordController,
         ),
         const SizedBox(height: 24),
         ElevatedButton(
-          onPressed: () {},
+          onPressed: _isLoading ? null : () async {
+            setState(() => _isLoading = true);
+            try {
+              await ApiService.registerHospital({
+                'name': _regNameController.text.trim(),
+                'code': _regCodeController.text.trim(),
+                'password': _regPasswordController.text,
+              });
+              if (mounted) {
+                Navigator.pushReplacement(
+                  context,
+                  MaterialPageRoute(builder: (_) => const HospitalDashboardScreen()),
+                );
+              }
+            } catch (e) {
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                    content: Text(e.toString()), backgroundColor: Colors.red));
+              }
+            } finally {
+              if (mounted) setState(() => _isLoading = false);
+            }
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: const Color(0xFF2563EB),
             foregroundColor: Colors.white,
           ),
-          child: const Text('Register Hospital'),
+          child: _isLoading 
+              ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white))
+              : const Text('Register Hospital'),
         ),
       ],
     );

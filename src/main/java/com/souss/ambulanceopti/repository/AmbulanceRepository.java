@@ -18,7 +18,7 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
     @Override
     public Ambulance findById(UUID id) throws SQLException {
         String sql = """
-                SELECT id, registration_number, model, capacity, status, current_hospital_id, is_active, created_at, updated_at
+                SELECT id, registration_number, model, capacity, status, current_hospital_id, is_active, current_latitude, current_longitude, created_at, updated_at
                 FROM ambulance
                 WHERE id = ?
                 """;
@@ -38,7 +38,7 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
     @Override
     public List<Ambulance> findAll() throws SQLException {
         String sql = """
-                SELECT id, registration_number, model, capacity, status, current_hospital_id, is_active, created_at, updated_at
+                SELECT id, registration_number, model, capacity, status, current_hospital_id, is_active, current_latitude, current_longitude, created_at, updated_at
                 FROM ambulance
                 ORDER BY registration_number
                 """;
@@ -57,8 +57,8 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
     @Override
     public Ambulance insert(Ambulance entity) throws SQLException {
         String sql = """
-                INSERT INTO ambulance (registration_number, model, capacity, status, current_hospital_id, is_active)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO ambulance (registration_number, model, capacity, status, current_hospital_id, is_active, current_latitude, current_longitude)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
                 RETURNING id
                 """;
 
@@ -81,6 +81,8 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
                 ps.setLong(5, entity.getCurrentHospitalId());
             }
             ps.setBoolean(6, entity.getIsActive() != null ? entity.getIsActive() : true);
+            ps.setObject(7, entity.getCurrentLatitude());
+            ps.setObject(8, entity.getCurrentLongitude());
 
             try (ResultSet rs = ps.executeQuery()) {
                 if (rs.next()) {
@@ -100,7 +102,9 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
                     capacity = ?,
                     status = ?,
                     current_hospital_id = ?,
-                    is_active = ?
+                    is_active = ?,
+                    current_latitude = ?,
+                    current_longitude = ?
                 WHERE id = ?
                 """;
 
@@ -123,7 +127,9 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
                 ps.setLong(5, entity.getCurrentHospitalId());
             }
             ps.setBoolean(6, entity.getIsActive() != null ? entity.getIsActive() : true);
-            ps.setObject(7, entity.getId());
+            ps.setObject(7, entity.getCurrentLatitude());
+            ps.setObject(8, entity.getCurrentLongitude());
+            ps.setObject(9, entity.getId());
 
             ps.executeUpdate();
         }
@@ -162,6 +168,8 @@ public class AmbulanceRepository implements CrudRepository<Ambulance, UUID> {
         }
 
         a.setIsActive(rs.getBoolean("is_active"));
+        a.setCurrentLatitude(rs.getBigDecimal("current_latitude"));
+        a.setCurrentLongitude(rs.getBigDecimal("current_longitude"));
         a.setCreatedAt(rs.getObject("created_at", OffsetDateTime.class));
         a.setUpdatedAt(rs.getObject("updated_at", OffsetDateTime.class));
         return a;

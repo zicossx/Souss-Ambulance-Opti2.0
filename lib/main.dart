@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/providers/app_provider.dart';
 import 'core/screens/role_selection_screen.dart';
 
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
 
@@ -80,7 +81,7 @@ class AtlasApp extends StatelessWidget {
           themeMode: provider.themeMode,
           theme: _buildLightTheme(),
           darkTheme: _buildDarkTheme(),
-          home: const RoleSelectionScreen(),
+          home: RoleSelectionScreen(),
         );
       },
     );

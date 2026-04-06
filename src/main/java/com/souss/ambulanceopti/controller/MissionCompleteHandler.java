@@ -3,6 +3,8 @@ package com.souss.ambulanceopti.controller;
 import com.souss.ambulanceopti.service.MissionService;
 import com.sun.net.httpserver.HttpExchange;
 
+import java.util.UUID;
+
 public class MissionCompleteHandler extends BaseHandler {
 
     private final MissionService missionService;
@@ -18,17 +20,23 @@ public class MissionCompleteHandler extends BaseHandler {
             return;
         }
 
-        String body = readBody(exchange);
-        if (body == null || body.isBlank()) {
-            throw new IllegalArgumentException("Body JSON requis: {\"missionId\":\"...\"}");
+        String path = exchange.getRequestURI().getPath();
+        String[] parts = path.split("/");
+        
+        // Expecting /api/missions/{id}/complete
+        // parts = ["", "api", "missions", "{id}", "complete"]
+        if (parts.length >= 5 && "complete".equals(parts[4])) {
+            String idStr = parts[3];
+            try {
+                UUID missionId = UUID.fromString(idStr);
+                missionService.completeMission(missionId);
+                writeJson(exchange, 200, "{\"status\":\"ok\"}");
+                return;
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("missionId invalide : " + idStr);
+            }
         }
 
-        CompleteMissionRequest req = JsonUtil.MAPPER.readValue(body, CompleteMissionRequest.class);
-        if (req.getMissionId() == null) {
-            throw new IllegalArgumentException("missionId est requis.");
-        }
-
-        missionService.completeMission(req.getMissionId());
-        writeJson(exchange, 200, "{\"status\":\"ok\"}");
+        writeJson(exchange, 404, "{\"error\":\"Route not found\"}");
     }
 }

@@ -13,6 +13,7 @@ public class Hospital {
     private BigDecimal latitude;
     private BigDecimal longitude;
     private Boolean isActive;
+    private String password;
     private OffsetDateTime createdAt;
     private OffsetDateTime updatedAt;
 
@@ -29,6 +30,7 @@ public class Hospital {
             BigDecimal latitude,
             BigDecimal longitude,
             Boolean isActive,
+            String password,
             OffsetDateTime createdAt,
             OffsetDateTime updatedAt
     ) {
@@ -41,6 +43,7 @@ public class Hospital {
         this.latitude = latitude;
         this.longitude = longitude;
         this.isActive = isActive;
+        this.password = password;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
     }
@@ -115,6 +118,14 @@ public class Hospital {
 
     public void setIsActive(Boolean active) {
         isActive = active;
+    }
+
+    public String getPassword() {
+        return password;
+    }
+
+    public void setPassword(String password) {
+        this.password = password;
     }
 
     public OffsetDateTime getCreatedAt() {
